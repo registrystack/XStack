@@ -2,7 +2,7 @@
 
 A `service-handoff.yaml` is what one chosen XStack design hands to Registry Stack. It records the questions, pages, back office and open items of **one prototype iteration**, at a **level of detail**, and says plainly what it could not find.
 
-It is the only file later skills read. Nothing after it reads XStack's HTML, `assumptions.md` or `form-spec.md` again.
+It is the XStack design input for later skills. The next skill combines it with separately recorded build decisions.
 
 - **Schema:** `handoff.schema.json` (JSON Schema 2020-12)
 - **What each level requires for each gap:** `required-from.json`
@@ -40,7 +40,7 @@ Alpha defaults are less capable, never less safe. Access and data sharing defaul
 
 `required-from.json` holds, for each gap, what each level requires and whether the gap is on the trust boundary. Which gaps count as trust boundary is a first proposal and will change as pilots test it.
 
-The validator does not apply these level rules. It checks the file's shape and that its rows point at each other correctly. `handoff-to-brief` applies the level rules when it reads the hand-off.
+The validator checks the file's shape and that its rows point at each other correctly. `handoff-to-brief` checks the level rules against [owned build decisions](brief-decisions.md) and preserves this hand-off as evidence.
 
 ## Sources
 

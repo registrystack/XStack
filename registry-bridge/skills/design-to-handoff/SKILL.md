@@ -15,7 +15,7 @@ The contract is `references/handoff.md` and `references/handoff.schema.json` in 
 
 ## Before you start
 
-This skill needs only the XStack files and `uv` (to run the validator). It does not need Registry Stack installed. Later `registry-bridge` skills do, and some of the Registry Stack repositories they need are not public yet.
+This skill needs only the XStack files and `uv` (to run the validator). The build-brief skill also checks Registry Stack interfaces against its target release. Some of those sources require separate access.
 
 **Gather the inputs.** Paths are relative to the project root.
 
@@ -107,7 +107,7 @@ Add a row for every fact without a source, every branch you could not follow, ev
 Write the file (`.xstack/service-handoff.yaml` unless the user names a path), then run the validator from this plugin:
 
 ```bash
-uv run <registry-bridge>/scripts/validate_handoff.py path/to/service-handoff.yaml
+uv run --no-project "${CLAUDE_PLUGIN_ROOT}/scripts/validate_handoff.py" path/to/service-handoff.yaml
 ```
 
 Fix every error and run it again until it says `valid`. The usual errors are YAML ones: quote any value that is `yes`, `no`, `on` or `off`, or that holds a comma inside `{ … }`, or YAML reads it as a boolean or a new key.
@@ -120,4 +120,4 @@ Then tell the user, briefly:
 - the gaps by status
 - every `unresolved` row, in full
 
-Don't edit XStack's files, and don't write anything for Registry Stack yet. The next step is `handoff-to-brief`, when it exists.
+Keep the XStack files as the design sources. Pass the validated hand-off to `/registry-bridge:handoff-to-brief` to scope the build.

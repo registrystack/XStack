@@ -1,7 +1,7 @@
 {
   "name": "registry-bridge",
   "version": "0.1.0",
-  "description": "Take a public service designed with XStack and build it on Registry Stack. Turns a chosen XStack prototype into a validated service hand-off file at a level of detail (alpha, beta or live). Built on XStack by Public Digital (MIT). Later skills need Registry Stack repositories that are not yet public.",
+  "description": "Turn an XStack public service prototype into a validated service hand-off and a scoped Registry Stack v0.52.0 build brief at alpha, beta or live. Built on XStack by Public Digital (MIT). Some Registry Stack and App Kit sources require separate access.",
   "author": {
     "name": "Registry Stack",
     "url": "https://github.com/registrystack"
