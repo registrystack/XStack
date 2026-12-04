@@ -56,9 +56,14 @@ def decisions_errors(decisions, handoff):
     return errors
 
 
+def text(value):
+    """Collapse whitespace and escape HTML so a value stays inside one line."""
+    return escape(" ".join(value.split()), quote=False)
+
+
 def table(headers, rows):
     def line(cells):
-        text_cells = (escape(" ".join(cell.split()), quote=False) for cell in cells)
+        text_cells = (text(cell) for cell in cells)
         return "| " + " | ".join(cell.replace("|", r"\|") for cell in text_cells) + " |"
 
     return "\n".join(
@@ -174,11 +179,11 @@ def render(handoff, decisions, level, handoff_file, digest, decisions_file):
         f"Blocked for {level}" if blockers else f"Build inputs recorded for {level}"
     )
     output = [
-        f"# Registry brief for {service['name']}",
+        f"# Registry brief for {text(service['name'])}",
         "## 0. Decision summary",
         f"**{readiness}.** Build decisions are scoped to **{decisions['level']}**. The design hand-off is v1 at **{handoff['level']}**.",
         f"**Target.** Registry Stack **{TARGET}**, source `{SOURCE}` (S-2).",
-        f"**Service owner.** {service['owner']} (S-1).",
+        f"**Service owner.** {text(service['owner'])} (S-1).",
     ]
     if level == "alpha":
         output.append(
@@ -243,7 +248,7 @@ def render(handoff, decisions, level, handoff_file, digest, decisions_file):
                 ],
             ),
             "The bridge validated the v1 hand-off structure, references and brief decision inputs. "
-            "Product configuration, product versions on disk, policy authority and runtime behavior need their own checks.",
+            "Product configuration, product versions on disk, policy authority and runtime behaviour need their own checks.",
         )
     )
     if handoff["missing_parts"]:
@@ -339,7 +344,7 @@ def main(argv=None):
 
     try:
         design_bytes = args.handoff.read_bytes()
-        handoff = yaml.safe_load(design_bytes)
+        handoff = vh.strict_load(design_bytes)
         decisions = vh.load(args.decisions)
     except (OSError, UnicodeError, yaml.YAMLError) as error:
         print(

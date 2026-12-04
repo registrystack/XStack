@@ -101,7 +101,7 @@ gaps:
     review_trigger: When the actual issuer and identifier policy are available
   - id: 7
     status: proposed
-    decision: Use a subject-bound synthetic fixture for v1 known and derived facts in J-1. Provider authority, allowed projection, freshness and outage behavior need explicit decisions before a real lookup.
+    decision: Use a subject-bound synthetic fixture for v1 known and derived facts in J-1. Provider authority, allowed projection, freshness and outage behaviour need explicit decisions before a real lookup.
     owner: Data and evidence owner
     source: '[DOCUMENT] S-1 `questions/address`, `questions/household`, `questions/programmes`, `open_items/oi-13`; [ASSUMPTION] S-3'
     review_trigger: Before configuring a real provider or binding the population workspace

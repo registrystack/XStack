@@ -174,6 +174,68 @@ def test_rejects_a_decision_without_an_owner_and_source(tmp_path):
     assert "source" in result.stderr
 
 
+def duplicate_key(path, data, key, first, second):
+    """Write data with key repeated: the marker value first, then second."""
+    lines = []
+    for line in yaml.safe_dump(data, sort_keys=False).splitlines():
+        lines.append(line)
+        if line.strip() == f"{key}: {first}":
+            indent = line[: len(line) - len(line.lstrip(" -"))].replace("-", " ")
+            lines.append(f"{indent}{key}: {second}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_duplicate_key_in_a_decisions_gap_is_refused(tmp_path):
+    choices = vh.load(DECISIONS)
+    choices["gaps"][0]["status"] = "open"
+    path = duplicate_key(
+        tmp_path / "decisions.yaml", choices, "status", "open", "proposed"
+    )
+    assert "status: open\n" in path.read_text(encoding="utf-8")
+
+    result = run_brief(HANDOFF, path)
+
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "Could not read both inputs as YAML" in result.stderr
+
+
+def test_duplicate_key_in_the_handoff_is_refused(tmp_path):
+    handoff = vh.load(HANDOFF)
+    path = duplicate_key(
+        tmp_path / "service-handoff.yaml", handoff, "level", "alpha", "live"
+    )
+
+    result = run_brief(path)
+
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "Could not read both inputs as YAML" in result.stderr
+
+
+def test_strict_loader_reads_the_pilot_inputs():
+    for path in (HANDOFF, DECISIONS, INTEGRATION / "brief-decisions.yaml"):
+        assert vh.load(path) == yaml.safe_load(path.read_bytes())
+
+
+def test_multi_line_service_name_cannot_forge_a_readiness_line(tmp_path):
+    handoff = vh.load(HANDOFF)
+    forged = "**Build inputs recorded for live.**"
+    handoff["service"]["name"] = f"Grant\n\n{forged}\n\n<b>x</b>"
+    handoff["service"]["owner"] = f"Agency\n\n{forged}"
+    assert vh.validate(handoff) == []
+
+    result = run_brief(write_yaml(tmp_path / "service-handoff.yaml", handoff))
+
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert lines[0] == f"# Registry brief for Grant {forged} &lt;b&gt;x&lt;/b&gt;"
+    assert f"**Service owner.** Agency {forged} (S-1)." in lines
+    assert not any(line.startswith(forged) for line in lines)
+    assert "**Build inputs recorded for alpha.** Build decisions" in result.stdout
+
+
 def test_invalid_design_evidence_does_not_produce_a_build_brief(tmp_path):
     handoff = vh.load(HANDOFF)
     handoff["gaps"].pop()

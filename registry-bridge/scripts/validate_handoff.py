@@ -28,9 +28,36 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = os.path.join(HERE, "..", "references")
 
 
+class StrictLoader(yaml.SafeLoader):
+    """A safe loader that refuses a repeated key in any mapping."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=True)
+            try:
+                repeated = key in seen
+            except TypeError:
+                # An unhashable key: the safe loader below refuses the mapping.
+                continue
+            if repeated:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"found duplicate key {key!r}",
+                    key_node.start_mark,
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep)
+
+
+def strict_load(stream):
+    return yaml.load(stream, Loader=StrictLoader)
+
+
 def load(path):
     with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        return strict_load(f)
 
 
 def load_schema():
@@ -159,7 +186,12 @@ def main(argv=None):
     if len(argv) != 1:
         print(__doc__.strip())
         return 2
-    errors = validate(load(argv[0]))
+    try:
+        errors = validate(load(argv[0]))
+    except yaml.YAMLError as e:
+        print(f"{argv[0]}: not readable as YAML")
+        print(f"  {e}")
+        return 1
     if errors:
         print(f"{argv[0]}: {len(errors)} error(s)")
         for e in errors:

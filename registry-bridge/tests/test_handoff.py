@@ -167,6 +167,37 @@ def test_cli_fails_on_invalid_file(tmp_path, hsg, capsys):
     assert "level" in capsys.readouterr().out
 
 
+def test_load_refuses_a_duplicate_key_at_any_depth(tmp_path):
+    import yaml
+
+    top = tmp_path / "top.yaml"
+    top.write_text("level: alpha\nlevel: live\n", encoding="utf-8")
+    nested = tmp_path / "nested.yaml"
+    nested.write_text(
+        "gaps:\n  - id: 1\n    status: open\n    status: proposed\n", encoding="utf-8"
+    )
+    for path in (top, nested):
+        with pytest.raises(yaml.YAMLError, match="duplicate key"):
+            vh.load(path)
+
+
+def test_load_refuses_an_unhashable_key_as_a_yaml_error(tmp_path):
+    import yaml
+
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("? [a, b]\n: c\n", encoding="utf-8")
+    with pytest.raises(yaml.YAMLError, match="unhashable key"):
+        vh.load(bad)
+
+
+def test_cli_fails_on_a_duplicate_key(tmp_path, capsys):
+    bad = tmp_path / "bad.yaml"
+    with open(PILOT, encoding="utf-8") as f:
+        bad.write_text(f.read() + "level: live\n", encoding="utf-8")
+    assert vh.main([str(bad)]) == 1
+    assert "duplicate key" in capsys.readouterr().out
+
+
 def test_required_from_is_readable_as_json():
     with open(os.path.join(BRIDGE, "references", "required-from.json"), encoding="utf-8") as f:
         json.load(f)
