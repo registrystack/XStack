@@ -1,0 +1,143 @@
+service: household-support-grant
+level: alpha
+
+scope:
+  purpose: |
+    The Social Protection Agency owns the fictional grant service. Its chosen self-service design ends with SPA receiving an application (`pages/check`, `pages/confirmation`). SPA decides afterwards (`back_office/decide-application`). [DOCUMENT] S-1
+
+    **First build (D-1, D-3, D-13).** A local, synthetic App Kit journey for a person with a demo identity applying for their own household. Confirm the fixture's district, show the fixture's indicative result, review the synthetic declaration and record one application for intake. The confirmation shows an application reference. [ASSUMPTION] S-3
+
+    | Product | Selection | Interface or boundary |
+    | --- | --- | --- |
+    | BReg | Selected | One owned Proposal Action creates an intake Record. The pinned release's `products/breg/examples/minimal/registry.yaml` demonstrates the Action, Proposal and target-grant shape. [PRODUCT] S-2 |
+    | App Kit | Selected for the portal | Use the owned-request journey pattern in `registry-apps` (J-self-2). The conditional intake page needs an assembled journey if the configured app cannot express it. Verify the App Kit host and client against the v0.52.0 target before runtime use. [ASSUMPTION] S-3 |
+    | Evidence and Discovery | Deferred | One server-side synthetic fixture supplies the alpha lookup and indicative result. Provider selection and use of live facts stay with D-7. |
+    | Casework | Deferred | SPA's decision, its queue, staff policy and review authority stay with D-2 and D-3. |
+    | Messaging, Documents and payout integration | Excluded for this slice | Use the in-app reference. Confirm channels and outputs under D-9, D-11 and D-12. |
+
+    **Starter (D-13).** The intended base for population data is a PublicSchema population-register workspace with the service's identifier and address changes supplied and reviewed by its owner. The pinned BReg CLI embeds `minimal-directory` and `facility-registry` (`crates/registry-bregctl/src/starters.rs`). Treat the population workspace and its change set as integration inputs. This alpha intake uses the BReg minimal example as an interface reference and a separate synthetic fixture for displayed facts. [PRODUCT] S-2 [ASSUMPTION] S-3
+
+    The no-identity, profile corrections, survey, existing-benefit switch, representation and alternate recipient branches remain design evidence. This slice also excludes field visits, applicant and staff status services, notifications and all payment effects. [DOCUMENT] S-1 [ASSUMPTION] S-3
+  people: |
+    | ID | Who | Acting for | Identity and profile | Source |
+    | --- | --- | --- | --- | --- |
+    | `applicant` | One of two named synthetic applicants | Self | The local development issuer signs a unique `hsg_subject` claim for each. Use the `hsg-applicant` BReg profile and the `registry:hsg:intake` scope in the BReg audience. | [ASSUMPTION] S-3, D-6, D-13 |
+    | SPA decision-maker | Service's institutional decision owner | SPA | Staff profile and who can decide remain open for a later slice. | [DOCUMENT] S-1 `back_office/decide-application`, D-2 |
+
+    The portal host uses the verified applicant session for the BReg call and fixture selection. The subject and staff authority questions return to the service owners in D-2, D-6 and D-8. [ASSUMPTION] S-3
+  records: |
+    ### `hsg-application`
+
+    One Record is a synthetic application received for intake. BReg assigns its Record ID. The Proposal ID is the alpha receipt reference, shown to its owner after successful application of the intake effect. [ASSUMPTION] S-3, D-4, D-12
+
+    | Field | Meaning | Required | Source |
+    | --- | --- | --- | --- |
+    | `subject-ref` | Opaque synthetic applicant reference from verified session authority | yes | [ASSUMPTION] S-3, D-6 |
+    | `district` | Confirmed district from the synthetic address fixture | yes | [DOCUMENT] S-1 `questions/address`, D-7 |
+    | `declaration-confirmed` | The `confirmed` code from the demo declaration step | yes | [DOCUMENT] S-1 `questions/declaration`, D-1 |
+
+    Retain only these application fields for the local run. Retention after the alpha is open (D-4). Household member names, phone, welfare band, financial account data and source response bytes are outside the Record and the Action inputs. [ASSUMPTION] S-3
+  requests: |
+    ### `submit-hsg-application`
+
+    Use a BReg Proposal Action with subject input `subject-ref` and a fixed, single create effect for `hsg-application`. Use `review.type: none` with automatic application for intake. BReg stores the draft and applies the create; SPA's eligibility decision stays outside this slice. Use the `start`, `edit` and `submit` operations and the owned `get` read for recovery. [PRODUCT] S-2 `docs/site/src/content/docs/configure/breg-proposals.mdx` [ASSUMPTION] S-3, D-3, D-4, D-6
+
+    The only application fields in the draft are `subject-ref`, `district` and `declaration-confirmed`. The host supplies the subject from the verified session. Use a required vocabulary-code input whose sole value is `confirmed`. The alpha input contract must refuse absence or any other value at submission. Authored wording and policy review of the declaration stay with SPA (D-1). [ASSUMPTION] S-3
+
+    Draft, submitted and applied are intake states. Display the receipt after BReg confirms the create. On a timeout, recover using the owned Proposal and its state. A retry reuses the same bounded write attempt and Proposal. [PRODUCT] S-2 [ASSUMPTION] S-3, D-4, D-12
+  access: |
+    | Profile | Grant | Allowed inputs or output | Boundary |
+    | --- | --- | --- | --- |
+    | `hsg-applicant` | Action `submit-hsg-application`: `start` | Exactly `subject-ref`, `district`, `declaration-confirmed` | Target `hsg-application`, with `subject-ref` equal to the verified `hsg_subject` claim |
+    | `hsg-applicant` | Proposals for that Action: `get`, `edit`, `submit` | Explicit readable and writable allow-lists of the same three inputs | `party: owner`. The separate Proposal target also binds `hsg-application.subject-ref` to the `hsg_subject` claim. The submitter must match the Action's subject. |
+    | BReg application executor | Apply the frozen create from this submitted Proposal | The one declared create effect | BReg's built-in automatic application authority for the exact submission |
+
+    For this scope the named applicant profile is admitted by the demo issuer and uses `principalClaim: hsg_subject`. Narrow access to the Action and owned Proposal. Direct Record access, cross-owner access, public lookups and standing staff or machine grants are excluded. The browser holds the app session; the host holds the BReg credential. Route checks supplement the BReg owner, subject and target rules. Test a foreign subject and a foreign Proposal using the second named applicant. [PRODUCT] S-2 `docs/site/src/content/docs/configure/breg-actions.mdx` and `breg-proposals.mdx` [ASSUMPTION] S-3, D-2, D-6, D-10, D-13
+  journeys: |
+    | Journey ID | Person | Purpose | Channel | Trigger | Confirmed outcome | Readiness | Source |
+    | --- | --- | --- | --- | --- | --- | --- | --- |
+    | J-1 | `applicant` | Submit a synthetic grant application | App Kit self-service | Sign in as a demo applicant linked to an available fixture | See the Proposal's reference after BReg applies the intake create | Scoped for synthetic alpha, runtime proof pending | [DOCUMENT] S-1 `pages/start`, `pages/notice`, `pages/confirm-you`, `pages/outcome`, `pages/declaration`, `pages/check`, `pages/confirmation`; D-1, D-3, D-4, D-7, D-12 |
+
+    J-1 reads a local fixture keyed by the verified subject. Show a clearly labelled simulated fact source and indicative result. The applicant confirms the district (`questions/address`), sees the sample outcome (`questions/hsg-assessment`), reviews the answers and confirms the declaration before submitting. A missing session offers sign-in. A missing fixture stops the synthetic path and explains that its alternate route is outside this build. [ASSUMPTION] S-3, D-3, D-6, D-7
+
+    For integration proof, run the authored local BReg project with the verified v0.52.0 binaries. Confirm one accepted request and one intake Record, recover the same outcome after retry, refuse a foreign subject at submit, and conceal another applicant's Proposal. Show the exact applied reference in the portal. The extra prototype branches can be inspected in S-1. [ASSUMPTION] S-3, D-4, D-6, D-10, D-13
+
+gaps:
+  - id: 1
+    status: proposed
+    decision: Enable the local synthetic intake purpose. Obtain a purpose and legal basis for each real data use before enabling it.
+    owner: Service policy lead
+    source: '[DOCUMENT] S-1 `pages/notice`, `open_items/oi-11`, `open_items/oi-15`, `open_items/oi-31`; [ASSUMPTION] S-3'
+    review_trigger: Before processing real applications or approving declaration wording
+  - id: 2
+    status: deferred
+    decision: Alpha grants one self-service role. SPA must name the operational roles, decision authority and separation of duties for any review flow.
+    owner: SPA operations lead
+    source: '[DOCUMENT] S-1 `back_office/decide-application`; [ASSUMPTION] S-3'
+    review_trigger: When the service owner brings a review policy and staff responsibilities
+  - id: 3
+    status: proposed
+    decision: Show one fixture result labelled indicative. Confirm the eligibility rule, effective date, treatment of missing facts and who decides before introducing any assessment logic.
+    owner: Service policy lead
+    source: '[DOCUMENT] S-1 `questions/hsg-assessment`, `open_items/oi-10`, `open_items/oi-20`, `open_items/oi-22`; [ASSUMPTION] S-3'
+    review_trigger: Before enabling an assessment or decision rule
+  - id: 4
+    status: proposed
+    decision: Use the BReg draft, submitted and applied intake flow in a disposable test run. Work out validity, retention and erasure before retaining applications beyond it.
+    owner: SPA records owner
+    source: '[PRODUCT] S-2 `breg-proposals.mdx`; [ASSUMPTION] S-3'
+    review_trigger: Before a real pilot or retaining applications
+  - id: 5
+    status: deferred
+    decision: Defer correction, survey and appeal routes. Show their exclusion in the alpha. SPA must supply the route and responsible office.
+    owner: SPA operations lead
+    source: '[DOCUMENT] S-1 `pages/outcome`, `back_office/change-payout-at-csc`; [ASSUMPTION] S-3'
+    review_trigger: Before enabling non-happy paths or deciding a real application
+  - id: 6
+    status: proposed
+    decision: Bind the intake to one verified demo subject. Matching, duplicate resolution and routes without identity stay open for the real service.
+    owner: Identity integration owner
+    source: '[DOCUMENT] S-1 `questions/has-kestria-id`, `back_office/village-committee-check`; [ASSUMPTION] S-3'
+    review_trigger: When the actual issuer and identifier policy are available
+  - id: 7
+    status: proposed
+    decision: Use a subject-bound synthetic fixture for v1 known and derived facts in J-1. Provider authority, allowed projection, freshness and outage behaviour need explicit decisions before a real lookup.
+    owner: Data and evidence owner
+    source: '[DOCUMENT] S-1 `questions/address`, `questions/household`, `questions/programmes`, `open_items/oi-13`; [ASSUMPTION] S-3'
+    review_trigger: Before configuring a real provider or binding the population workspace
+  - id: 8
+    status: excluded
+    decision: Self-filing only. The service owner must establish how authority for intermediaries is granted, checked and ended before adding assisted filing.
+    owner: Service policy lead
+    source: '[DOCUMENT] S-1 `open_items/oi-45`; [ASSUMPTION] S-3'
+    review_trigger: When the assisted journey enters scope
+  - id: 9
+    status: deferred
+    decision: Use the in-app confirmation. Confirm notification destination, who sees it and wording before enabling delivery.
+    owner: SPA communications lead
+    source: '[DOCUMENT] S-1 `back_office/confirmation-text`, `back_office/registered-person-text`, `open_items/oi-28`; [ASSUMPTION] S-3'
+    review_trigger: Before connecting SMS or another delivery channel
+  - id: 10
+    status: proposed
+    decision: Keep native BReg mutation audit enabled. Design who can read audit and how the person sees access history before opening those routes.
+    owner: SPA privacy lead
+    source: '[DOCUMENT] S-1 `pages/notice`, `open_items/oi-11`; [PRODUCT] S-2 `breg-actions.mdx`; [ASSUMPTION] S-3'
+    review_trigger: Before sharing access logs or processing personal data
+  - id: 11
+    status: excluded
+    decision: Exclude recipient and routing details, providers, simulators and payment effects from J-1. Preserve the payout design for a later review.
+    owner: SPA payments lead
+    source: '[DOCUMENT] S-1 `back_office/monthly-payout`, `open_items/oi-25`, `open_items/oi-40`; [ASSUMPTION] S-3'
+    review_trigger: Before adding any payout feature or provider
+  - id: 12
+    status: proposed
+    decision: Show the owner an in-app reference only. Determine any required issue or verification service before adding it.
+    owner: SPA service owner
+    source: '[DOCUMENT] S-1 `pages/confirmation`; [ASSUMPTION] S-3'
+    review_trigger: When the service needs a separately issued or verifiable output
+  - id: 13
+    status: proposed
+    decision: Use a local development run for a synthetic BReg project with a demo issuer. The population-register workspace, exact App Kit compatibility and production hosting remain separate decisions.
+    owner: Integration lead
+    source: '[PRODUCT] S-2 `docs/site/src/content/docs/configure/run-a-project-with-rstack-dev.mdx`; [ASSUMPTION] S-3'
+    review_trigger: Before integrating a population workspace, exposing a service externally or changing identity

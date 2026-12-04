@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registry bridge brief decisions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["service", "level", "scope", "gaps"],
+  "properties": {
+    "service": {"$ref": "#/$defs/text"},
+    "level": {"enum": ["alpha", "beta", "live"]},
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["purpose", "people", "records", "requests", "access", "journeys"],
+      "properties": {
+        "purpose": {"$ref": "#/$defs/text"},
+        "people": {"$ref": "#/$defs/text"},
+        "records": {"$ref": "#/$defs/text"},
+        "requests": {"$ref": "#/$defs/text"},
+        "access": {"$ref": "#/$defs/text"},
+        "journeys": {"$ref": "#/$defs/text"}
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "decision", "owner", "source", "review_trigger"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1, "maximum": 13},
+          "status": {"enum": ["proposed", "agreed", "open", "deferred", "excluded"]},
+          "decision": {"$ref": "#/$defs/text"},
+          "owner": {"$ref": "#/$defs/text"},
+          "source": {"$ref": "#/$defs/text"},
+          "review_trigger": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "resolutions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision", "owner", "source"],
+        "properties": {
+          "decision": {"$ref": "#/$defs/text"},
+          "owner": {"$ref": "#/$defs/text"},
+          "source": {"$ref": "#/$defs/text"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"}
+  }
+}
