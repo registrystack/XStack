@@ -19,24 +19,26 @@ Some Registry Stack and App Kit source materials require separate access.
 | `skills/design-to-handoff/` | Turns one XStack prototype iteration into a `service-handoff.yaml`, with evals |
 | `skills/handoff-to-brief/` | Prepares and checks `BRIEF.md` for Registry Stack v0.52.0 |
 | `references/brief-decisions.md` | Describes the scope and decision input for the build brief |
-| `pilots/household-support-grant/` | The v1 hand-off, scoped alpha decisions and rendered brief for the fictional Kestria pilot |
+| `pilots/household-support-grant/` | One v1 hand-off and two alpha briefs for the fictional Kestria pilot |
 | `tests/` | Tests for the validator, the eval grader and the brief command |
 
 ## Load the bridge locally
 
 From the fork checkout, run `claude --plugin-dir ./registry-bridge`. Invoke `/registry-bridge:design-to-handoff` for a chosen prototype or `/registry-bridge:handoff-to-brief path/to/service-handoff.yaml` for an existing v1 hand-off. To supply reviewed decisions, pass the decisions file as the second argument.
 
-## Read or reproduce the pilot brief
+## Read or reproduce the pilot briefs
 
-Read the [Household Support Grant BRIEF.md](pilots/household-support-grant/BRIEF.md) alongside the [v1 hand-off](pilots/household-support-grant/service-handoff.yaml). The brief scopes one synthetic self-service intake, using BReg for the write and App Kit for the portal. It specifies deferred capabilities and phase requirements. Pass the brief to the integration team as `project/registry/BRIEF.md` when working in App Kit.
+Use the [integration brief](pilots/household-support-grant/integration/BRIEF.md) as `project/registry/BRIEF.md` for the integrated App Kit alpha. It covers citizen submission and own-row status, the signed SPA Evidence outcome, and a separate SPA officer opening and claiming the matching Casework task. The [standalone brief](pilots/household-support-grant/BRIEF.md) preserves the smaller intake-only example. Both use the same [v1 hand-off](pilots/household-support-grant/service-handoff.yaml).
 
-The command prints Markdown. A different target phase can be checked with `--level beta` or `--level live`. Exit `1` with a **Blocked** draft means the named decision owners need to resolve those rows before that phase can proceed.
+From the repository root, the command prints the integration brief. `uv` installs the script's declared dependencies in its own environment.
 
 ```bash
 uv run --no-project registry-bridge/scripts/handoff_to_brief.py \
   registry-bridge/pilots/household-support-grant/service-handoff.yaml \
-  registry-bridge/pilots/household-support-grant/brief-decisions.yaml
+  registry-bridge/pilots/household-support-grant/integration/brief-decisions.yaml
 ```
+
+For the standalone brief, use `registry-bridge/pilots/household-support-grant/brief-decisions.yaml` as the second input. Check a different target phase with `--level beta` or `--level live`. Exit `1` with a **Blocked** draft means the named decision owners need to resolve those rows before that phase can proceed.
 
 ## Checks
 

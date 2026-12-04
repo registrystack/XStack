@@ -17,4 +17,4 @@ Read the v1 `service-handoff.yaml` as design evidence. Use its questions, pages,
 uv run --no-project "${CLAUDE_PLUGIN_ROOT}/scripts/handoff_to_brief.py" PATH_TO_HANDOFF PATH_TO_DECISIONS
 ```
 
-The fictional Household Support Grant example under `${CLAUDE_PLUGIN_ROOT}/pilots/household-support-grant/` supplies the v1 evidence, the alpha decisions and the rendered output. Keep the chosen phase and authority assumptions visible when passing the brief on.
+The fictional Household Support Grant example under `${CLAUDE_PLUGIN_ROOT}/pilots/household-support-grant/` supplies the v1 evidence and a standalone intake brief. Its `integration/` subfolder supplies the separate brief and decisions for the App Kit status and Casework journeys. Keep the chosen phase and authority assumptions visible when passing the brief on.

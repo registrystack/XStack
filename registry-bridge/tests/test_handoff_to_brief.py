@@ -9,6 +9,7 @@ import yaml
 
 BRIDGE = Path(__file__).resolve().parents[1]
 PILOT = BRIDGE / "pilots" / "household-support-grant"
+INTEGRATION = PILOT / "integration"
 HANDOFF = PILOT / "service-handoff.yaml"
 DECISIONS = PILOT / "brief-decisions.yaml"
 SCRIPT = BRIDGE / "scripts" / "handoff_to_brief.py"
@@ -31,14 +32,17 @@ def write_yaml(path, data):
     return path
 
 
-def test_alpha_command_reproduces_the_pilot_brief_without_changing_design():
+@pytest.mark.parametrize(
+    "scope", [PILOT, INTEGRATION], ids=["standalone", "integration"]
+)
+def test_alpha_command_reproduces_the_pilot_brief_without_changing_design(scope):
     original = HANDOFF.read_bytes()
 
-    result = run_brief()
+    result = run_brief(HANDOFF, scope / "brief-decisions.yaml")
 
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
-    assert result.stdout == (PILOT / "BRIEF.md").read_text(encoding="utf-8")
+    assert result.stdout == (scope / "BRIEF.md").read_text(encoding="utf-8")
     assert "v0.52.0" in result.stdout
     assert "71ea8a6ab185cdb546abb3f0c28b16bd14c3c336" in result.stdout
     handoff = yaml.safe_load(original)
@@ -51,10 +55,13 @@ def test_alpha_command_reproduces_the_pilot_brief_without_changing_design():
 
 
 @pytest.mark.parametrize("level", ["beta", "live"])
-def test_alpha_decisions_cannot_promote_a_structurally_valid_handoff(level):
+@pytest.mark.parametrize(
+    "scope", [PILOT, INTEGRATION], ids=["standalone", "integration"]
+)
+def test_alpha_decisions_cannot_promote_a_structurally_valid_handoff(level, scope):
     assert vh.validate(vh.load(HANDOFF)) == []
 
-    result = run_brief(HANDOFF, DECISIONS, "--level", level)
+    result = run_brief(HANDOFF, scope / "brief-decisions.yaml", "--level", level)
 
     assert result.returncode == 1
     assert f"Blocked for {level}" in result.stdout

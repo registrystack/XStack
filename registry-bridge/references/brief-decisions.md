@@ -2,7 +2,7 @@
 
 `handoff_to_brief.py` combines a v1 `service-handoff.yaml` with a `brief-decisions.yaml`. The hand-off is the design evidence. The decision file is a bridge authoring input. The output is Markdown suited to review and to App Kit's `project/registry/BRIEF.md` convention.
 
-Start with the [fictional pilot decisions](../pilots/household-support-grant/brief-decisions.yaml) and the [decision input schema](brief-decisions.schema.json).
+Start with the [standalone pilot decisions](../pilots/household-support-grant/brief-decisions.yaml) or the [integrated pilot decisions](../pilots/household-support-grant/integration/brief-decisions.yaml). Both follow the [decision input schema](brief-decisions.schema.json).
 
 | Input | What to record |
 | --- | --- |

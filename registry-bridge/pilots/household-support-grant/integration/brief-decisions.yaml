@@ -1,0 +1,146 @@
+service: household-support-grant
+level: alpha
+
+scope:
+  purpose: |
+    The fictional Social Protection Agency (SPA) receives a Household Support Grant application and decides afterwards. The integrated alpha shows a synthetic applicant seeing a verified indicative assessment, filing, and checking the status of the resulting Record. A separate SPA intake officer opens and claims the Casework task tied to that exact Record revision. Award, decline, payout execution and real institutional policy stay outside this proof. [DOCUMENT] S-1 `pages/outcome`, `pages/check`, `pages/confirmation`, `back_office/decide-application` [ASSUMPTION] S-3, D-1, D-2, D-3, D-11
+
+    | Product | Responsibility in the proof | Source |
+    | --- | --- | --- |
+    | BReg | SPA owns application intake through `apply-for-hsg` and the applicant's own `hsg-application` status. | [PRODUCT] S-3 demo `workspace/records/spa/registry.yaml`, D-4, D-6 |
+    | Evidence | Local SPA assertion `hsg-assessment` supplies a signed indicative outcome to the host. | [PRODUCT] S-3 demo `workspace/evidence-spa/evidence.yaml`, D-7 |
+    | Casework | Policy `hsg-intake` version 1 receives a dedicated producer's ReviewRequest after the Record exists. Queue `hsg-intake` supports the officer's open and claim. | [PRODUCT] S-3 demo `workspace/casework/casework.yaml`, D-2, D-10 |
+    | App Kit | The host uses the citizen's access for intake and status, its own scoped credentials for fact edit and case handoff, and the signed-in officer's Casework profile for staff work. | [PRODUCT] S-3 demo `host/src/hsg.ts` for the citizen flow and fact edit. [ASSUMPTION] S-3 for case handoff and the staff journey, D-2, D-6, D-13 |
+
+    Use the authored synthetic demo workspace with local fixtures. Broader register adoption needs the separately supplied PublicSchema population-register workspace and its identifier and address changes. Assisted digital, correction and survey journeys, programme switches, notifications, payout provider calls, and production identity or roles are excluded. The v1 hand-off remains the design evidence for those branches. [DOCUMENT] S-1 [ASSUMPTION] S-3, D-5, D-8, D-9, D-11, D-13
+  people: |
+    | Person or service | Acts for | Authority in this proof |
+    | --- | --- | --- |
+    | Synthetic applicant | Self | Citizen credential under `citizen-self`, with a verified `person_reference` claim for the applicant's own rows. |
+    | App Kit fact editor | SPA's intake host | Separate service token with `spa:hsg:apply` and `benefit-application` for `hsg-applications`. Its authority is for the Action's facts only. |
+    | SPA Evidence | Synthetic SPA source | The `hsg-assessment` definition, its source mapping and signing authority. The host requests the outcome for the verified applicant. |
+    | `spa-intake` producer | SPA's intake host | Casework `spa-intake-requester`, scope `casework:spa:request`, trusted for `spa-hsg` and `hsg-intake`. |
+    | SPA intake officer | SPA's staffed queue | A distinct authenticated human in the `hsg-intake` queue's staff directory with `spa-intake-officer` and `casework:spa:intake`. The stage excludes its initiator. |
+    | Unrelated test identities | Self | A second citizen has their own `person_reference`. A separate unrelated staff identity has no standing in the `hsg-intake` queue. |
+
+    Profile and scope names come from the synthetic demo authoring. Real staff responsibilities, separation of duties and review decisions remain with SPA (D-2). [PRODUCT] S-3 `workspace/records/spa/registry.yaml`, `workspace/casework/casework.yaml` [ASSUMPTION] S-3, D-6, D-10
+  records: |
+    ### `hsg-application`
+
+    One BReg Record on `hsg-applications` means SPA received a synthetic application. BReg generates the `HSG-` reference at application, sets the intake status to `received` and links the exact Record from the applied Proposal. The citizen receipt shows the Record's reference and status. The status lookup also shows the existing payout route label. [PRODUCT] S-3 `workspace/records/spa/registry.yaml`, `host/src/hsg.ts`, D-4, D-12
+
+    Keep the draft's authored synthetic inputs and validation. Citizen inputs are `applicant-uin`, `recipient-uin`, `payout-route`, optional `payout-phone` and `reported-changes`, and `declaration`. The host fills only `household-number`, `applicant-member` and `recipient-member`. The register retains the authored application fields. Staff receive the Casework projection below. [PRODUCT] S-3 `workspace/records/spa/registry.yaml`, D-6, D-10, D-11
+
+    ### Casework subject and snapshot
+
+    The native ReviewRequest binds `subject.source` to `spa-hsg`, `subject.type` to `hsg-application`, and `subject.id` and `subject.version` to the exact BReg Record ID and revision read after application. The Casework policy's closed submitted context is exactly `{reference, status}`, carrying the Record's HSG reference and `received`. Use the `sha256:` digest of the canonical JSON snapshot for `subject.digest`, following the pinned licensing example. Household, person and payment details and Evidence bytes stay outside that projection. Casework carries the subject binding alongside the task. [PRODUCT] S-2 `docs/site/src/content/docs/reference/apis/registry-casework.mdx`, `products/platform/examples/licensing/dev-journeys.yaml` and S-3 `workspace/casework/casework.yaml` [ASSUMPTION] S-3 for the handoff from the created Record, D-2, D-10
+  requests: |
+    ### `apply-for-hsg`
+
+    The applicant Starts the Proposal as `citizen-self`. The host uses the verified session and proposal just started for that session to Get and Edit the three register facts through `hsg-applications`. The applicant Submits as the owner. BReg's scripted Action and commit guards check the declared inputs and target membership, and automatic application creates the intake Record. The Proposal uses `review.type: none`. Recover the applied result link with the citizen's own Proposal read. [PRODUCT] S-3 `workspace/records/spa/registry.yaml`, `host/src/hsg.ts`, D-4, D-6
+
+    ### `hsg-intake` review
+
+    After BReg confirms application, prepare one native `POST /v1/review-requests` for the exact Record binding and submitted snapshot above. Use `spa-intake` and the `hsg-intake` policy. Keep the prepared request body and its `Idempotency-Key` together. A retry sends that same key and body and recovers the same `requestId`. Prove that a repeated send creates one case for the application. Casework delivery and claim leave the BReg submission and its applicant-visible `received` status intact, including when delivery needs recovery. [PRODUCT] S-2 `docs/site/src/content/docs/reference/apis/registry-casework.mdx` [ASSUMPTION] S-3, D-2, D-4, D-10
+
+    The officer opens the eligible task and its submitted context, then claims the same task with its observed revision (`If-Match`) and a claim idempotency key. Verify the task ID and the resulting holder. The configured `acknowledged` intake answer is outside the open and claim journey. The proof gives Casework no grant effect, and no approved policy for award or decline. [PRODUCT] S-2 `docs/site/src/content/docs/reference/apis/registry-casework.mdx` and S-3 `workspace/casework/casework.yaml` [ASSUMPTION] S-3, D-2, D-3
+  access: |
+    | Identity or profile | Operation and boundary |
+    | --- | --- |
+    | `citizen-self` | The only profile that Starts `apply-for-hsg`. `party: owner` bounds Proposal Get and Submit. The `hsg-application` target and direct Get/List bound `applicant-uin` to the verified `person_reference` claim. `reference` is filterable within those rows. The status UI projects only `reference`, `status` and `payoutRoute`, narrower than the profile's Record projection. |
+    | `hsg-applications` | Separate host service scope `spa:hsg:apply` and purpose `benefit-application`. Get and Edit for `apply-for-hsg` only. A named allow-list confines writes to `household-number`, `applicant-member` and `recipient-member`. The native synthetic service grant spans the Action's target rows, so the host must bind the Edit to the draft it started under the authenticated applicant's authority. Start, Submit, Apply and direct Record reads are outside this grant. |
+    | SPA Evidence caller | The host uses the local Evidence-audience credential for `hsg-assessment`. It derives the request's applicant from the session and checks the response signature, audience, request nonce, validity and concept before using the indicative value. SPA Evidence's separate source profile reads the underlying facts. |
+    | `spa-intake-requester` | Separate Casework credential for producer `spa-intake`, limited as a trusted producer to source `spa-hsg` and policy `hsg-intake`. Submit the closed snapshot from the host with the Record ID, revision and digest. |
+    | `spa-intake-officer` | Staff profile and `hsg-intake` staffing are both required to open the task/context and claim. Use the officer's own credential. The submitted snapshot supplies the display without delegating BReg authority or forwarding the applicant's token. |
+
+    Use the public BReg and Casework service interfaces with server-side credentials. Test two citizen identities and an unrelated staff identity. BReg owns cross-applicant Record refusal and Casework owns the staff profile and queue check. The trial uses synthetic data while the institutional data, identity and review authorities remain open. [PRODUCT] S-2 `docs/site/src/content/docs/configure/casework-directory.mdx` and S-3 `workspace/records/spa/registry.yaml`, `workspace/casework/casework.yaml`, `host/src/hsg.ts` [ASSUMPTION] S-3, D-2, D-6, D-7, D-10
+  journeys: |
+    | Journey ID | Person | Trigger and action | Confirmed outcome | Source |
+    | --- | --- | --- | --- | --- |
+    | J-1 | Applicant | Sign in as a demo citizen, use confirmed records and the signed indicative `hsg-assessment` outcome, confirm the declaration and submit. | Confirm the applied BReg Record's generated HSG reference and show `received`. | [DOCUMENT] S-1 `pages/notice`, `pages/outcome`, `pages/declaration`, `pages/check`, `pages/confirmation`. [PRODUCT] S-3 `host/src/hsg.ts`, D-3, D-4, D-7 |
+    | J-2 | Applicant | Enter the HSG reference on the App Kit status path. BReg filters in the admitted own rows. | Read the same reference, `received` and the existing payout route label. The second citizen gets the same unavailable response for that reference as for a well-formed unknown reference. | [PRODUCT] S-3 `host/src/hsg.ts`, `workspace/records/spa/registry.yaml`, D-6, D-10, D-12 |
+    | J-3 | SPA intake officer | After J-1 and the producer's native handoff, open and claim the task through the App Kit staff queue. | The task refers to the same BReg Record ID and revision and shows the same HSG reference and status. A read-back shows this officer holds the task. Unrelated staff cannot open, read the context or claim it. | [PRODUCT] S-3 `workspace/casework/casework.yaml`. [ASSUMPTION] S-3 for the integrated runtime journey, D-2, D-10 |
+
+    **Integration proof to run (D-13).** Use two citizens, a distinct staffed SPA officer and an unrelated staff identity. Trace the applicant's Start, host fact Edit, applicant Submit, applied Record and verified Evidence outcome. Compare the Record binding, reference and status to the Casework receipt and the task's closed `{reference, status}` context. Replay a Casework create with the same key and body and assert the same request ID. Reopen the applicant status after claim and verify it still reads `received`. Check both refusal paths and verify they disclose no case context or foreign status. A Casework outage or uncertain receipt must leave the citizen able to read their BReg receipt and recover the same case request. [ASSUMPTION] S-3
+
+    **Interface evidence.** SPA's registry and Evidence definition and the citizen host flow were inspected in the demo authoring sources listed above. The Casework authoring check accepted the policy and snapshot through the v0.52.0 CLI. The native delivery, joined browser flow, staff queue seating and refusal checks still need runtime verification on the matched App Kit and Stack. [PRODUCT] S-3, D-13
+
+gaps:
+  - id: 1
+    status: proposed
+    decision: Scope all reads and writes to synthetic intake and staff demonstration. Obtain SPA's purpose and legal basis for each real use before enabling it.
+    owner: Service policy lead
+    source: '[DOCUMENT] S-1 `pages/notice`, `open_items/oi-11`, `open_items/oi-15`, `open_items/oi-31`; [ASSUMPTION] S-3'
+    review_trigger: Before using real data or approving declaration wording
+  - id: 2
+    status: proposed
+    decision: Use the authored Casework intake officer and dedicated SPA producer for open and claim of the same case. Real maker, checker, reviewer and decision authority require SPA confirmation.
+    owner: SPA operations lead
+    source: '[DOCUMENT] S-1 `back_office/decide-application`; [PRODUCT] S-3 `workspace/casework/casework.yaml`; [ASSUMPTION] S-3'
+    review_trigger: When a staffed runtime is verified or before modelling a real review or decision
+  - id: 3
+    status: proposed
+    decision: Present the verified synthetic Evidence result as indicative and end the staff journey at claim. Award, decline, outcomes after intake and the effective-dated eligibility policy stay with SPA.
+    owner: Service policy lead
+    source: '[DOCUMENT] S-1 `questions/hsg-assessment`, `open_items/oi-10`, `open_items/oi-22`; [PRODUCT] S-3 `workspace/evidence-spa/evidence.yaml`'
+    review_trigger: Before enabling adjudication or treating the assessment as a service decision
+  - id: 4
+    status: proposed
+    decision: BReg captures an owned Proposal and creates the received Record. The applicant can reopen receipt status independently of Casework. Decide official retention, deletion and review lifecycle before retaining real cases.
+    owner: SPA records owner
+    source: '[PRODUCT] S-3 `workspace/records/spa/registry.yaml`, `host/src/hsg.ts`; [ASSUMPTION] S-3'
+    review_trigger: Before retaining real applications or changing intake status from a review result
+  - id: 5
+    status: deferred
+    decision: Keep survey, corrections, appeal and reconsideration routes outside the integrated proof. SPA supplies the routes and responsible offices.
+    owner: SPA operations lead
+    source: '[DOCUMENT] S-1 `pages/outcome`, `back_office/change-payout-at-csc`; [ASSUMPTION] S-3'
+    review_trigger: Before bringing those routes into scope or deciding real applications
+  - id: 6
+    status: proposed
+    decision: Use the verified synthetic person reference for application rows and an owner-bound applicant Proposal. Bind the service fact edit to the authenticated applicant's draft and the native case to the exact resulting Record ID and revision.
+    owner: Identity integration owner
+    source: '[PRODUCT] S-3 `workspace/records/spa/registry.yaml`, `host/src/hsg.ts`; [ASSUMPTION] S-3'
+    review_trigger: Before real identity matching or changing the host's draft authority
+  - id: 7
+    status: proposed
+    decision: Use SPA's signed synthetic hsg-assessment and display only its verified indicative value. Settle approved issuers, minimum projection, fallback and freshness rules for real source use.
+    owner: Data and evidence owner
+    source: '[DOCUMENT] S-1 `questions/hsg-assessment`, `open_items/oi-13`; [PRODUCT] S-3 `workspace/evidence-spa/evidence.yaml`, `host/src/hsg.ts`'
+    review_trigger: Before admitting a real Evidence issuer or fact source
+  - id: 8
+    status: excluded
+    decision: The applicant acts for themselves in the proof. The service owner must establish how intermediary authority starts, is checked and ends before adding assisted filing.
+    owner: Service policy lead
+    source: '[DOCUMENT] S-1 `open_items/oi-45`; [ASSUMPTION] S-3'
+    review_trigger: When the assisted journey enters scope
+  - id: 9
+    status: deferred
+    decision: Use App Kit's receipt and own-row status. Leave SMS and other notifications to a later delivery decision.
+    owner: SPA communications lead
+    source: '[DOCUMENT] S-1 `back_office/confirmation-text`, `back_office/registered-person-text`, `open_items/oi-28`; [ASSUMPTION] S-3'
+    review_trigger: Before connecting any external delivery channel
+  - id: 10
+    status: proposed
+    decision: Trace the native receipt and claim with the Casework subject binding and a closed reference and status snapshot. Verify cross-citizen and unrelated staff refusal. SPA must confirm audit readers and data access visibility before real use.
+    owner: SPA privacy lead
+    source: '[PRODUCT] S-2 `docs/site/src/content/docs/reference/apis/registry-casework.mdx`, S-3 `workspace/casework/casework.yaml`; [ASSUMPTION] S-3'
+    review_trigger: Before admitting another queue, expanding the snapshot or using personal data
+  - id: 11
+    status: excluded
+    decision: Preserve synthetic intake details and the displayed payout route label. Exclude payment effects, a payout provider and any grant disbursement or change.
+    owner: SPA payments lead
+    source: '[DOCUMENT] S-1 `back_office/monthly-payout`, `open_items/oi-40`; [PRODUCT] S-3 `host/src/hsg.ts`; [ASSUMPTION] S-3'
+    review_trigger: Before adding a payout provider or any payment action
+  - id: 12
+    status: proposed
+    decision: Show the BReg-generated HSG reference and intake status to its owner. Decide any separately issued receipt or verification service with the adopter.
+    owner: SPA service owner
+    source: '[DOCUMENT] S-1 `pages/confirmation`; [PRODUCT] S-3 `host/src/hsg.ts`'
+    review_trigger: When the service needs a separately issued or verifiable output
+  - id: 13
+    status: proposed
+    decision: Use the local synthetic Registry Stack and App Kit workspace for the pilot. Verify accepted product configuration, host and client compatibility, identity separation, and the three integrated journeys before reporting runtime success.
+    owner: Integration lead
+    source: '[PRODUCT] S-2 `docs/site/src/content/docs/configure/run-a-project-with-rstack-dev.mdx`; [ASSUMPTION] S-3'
+    review_trigger: Before claiming integration proof or exposing a real service
